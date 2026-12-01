@@ -455,3 +455,38 @@ thanks for calling,A2,polyword,professional
 take it easy,B1,idiom,casual
 talk to you soon,A1,polyword,casual
 keep in touch,B1,verb_pattern,casual
+# --- 2026-12-01: from the Notion "English Chunks Tracker" (not yet in the library); optional "(on something)" parts dropped ---
+at the end of the day,B1,discourse_marker,casual
+bring something to the table,B2,idiom,professional
+give someone the benefit of the doubt,B2,idiom,casual
+read the room,B2,idiom,professional
+ahead of the curve,C1,idiom,professional
+stay on top of,B2,verb_pattern,professional
+back to the drawing board,B2,idiom,professional
+get out of hand,B2,idiom,casual
+a game changer,B2,collocation,professional
+throw someone under the bus,C1,idiom,professional
+sleep on it,B1,idiom,casual
+reinvent the wheel,B2,idiom,professional
+ramp up,B2,verb_pattern,professional
+take this offline,C1,idiom,professional
+get your ducks in a row,C1,idiom,professional
+pick someone's brain,B2,idiom,professional
+spread yourself too thin,C1,idiom,casual
+hit a snag,B2,idiom,professional
+jump the gun,B2,idiom,casual
+push back,B2,verb_pattern,professional
+a no-brainer,B2,idiom,casual
+give someone a heads-up,B1,collocation,professional
+bear with me,B1,polyword,professional
+follow up,B1,verb_pattern,professional
+call the shots,B2,idiom,professional
+a long shot,B2,idiom,casual
+off the top of my head,B2,idiom,casual
+food for thought,B2,idiom,professional
+come up with,B1,verb_pattern,casual
+the devil is in the details,C1,idiom,professional
+take a rain check,B2,idiom,casual
+fall through,B2,verb_pattern,casual
+play devil's advocate,C1,idiom,professional
+think on your feet,B2,idiom,professional
