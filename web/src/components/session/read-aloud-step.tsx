@@ -52,11 +52,11 @@ export function ReadAloudStep({
                 >
                   {i + 1}
                 </span>
-                <p className="flex-1 text-lg">
+                <p className="min-w-0 flex-1 text-lg">
                   {removed ? "This sentence can't be read aloud." : w.corrected}
                 </p>
                 {removed ? null : (
-                  <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex shrink-0 flex-col items-start gap-3">
                     <PlayButton audioRef={`sentence:${w.id}`} label="Hear sentence" />
                     {clips.url(key) ? (
                       <OwnClipButton
