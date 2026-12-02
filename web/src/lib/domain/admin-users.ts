@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, isNull, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db/client";
 import { cefrLevels, planTiers, practiceSession, session, subscription, user } from "@/db/schema";
@@ -8,12 +8,39 @@ import { AppError } from "@/lib/errors";
 import { deleteAccount } from "./account-deletion";
 import { logAdmin } from "./audit";
 
+/** Columns the admin users table can be sorted by (one per header). */
+export const userSortKeys = [
+  "username",
+  "email",
+  "level",
+  "plan",
+  "subscription",
+  "renews",
+  "created",
+  "lastActive",
+] as const;
+export type UserSortKey = (typeof userSortKeys)[number];
+
+// Enum columns (level, plan) sort in their declared order: A1→C2, basic→premium.
+const sortColumns = {
+  username: sql`lower(coalesce(${user.username}, ${user.name}))`,
+  email: sql`lower(${user.email})`,
+  level: sql`${user.level}`,
+  plan: sql`coalesce(${subscription.tier}, 'basic'::plan_tier)`,
+  subscription: sql`coalesce(${subscription.status}::text, 'free_basic')`,
+  renews: sql`${subscription.currentPeriodEnd}`,
+  created: sql`${user.createdAt}`,
+  lastActive: sql`${user.lastActiveAt}`,
+} satisfies Record<UserSortKey, SQL>;
+
 export const UserFilter = z.object({
   q: z.string().trim().max(80).optional().catch(undefined),
   plan: z.enum(planTiers).optional().catch(undefined),
   status: z.enum(["active", "unverified", "suspended"]).optional().catch(undefined),
   level: z.enum(cefrLevels).optional().catch(undefined),
   page: z.coerce.number().int().min(1).optional().catch(undefined),
+  sort: z.enum(userSortKeys).optional().catch(undefined),
+  dir: z.enum(["asc", "desc"]).optional().catch(undefined),
 });
 const PAGE = 25;
 
@@ -61,7 +88,11 @@ export async function listUsers(raw: unknown) {
     .where(where);
   const [rows, [{ total } = { total: 0 }]] = await Promise.all([
     base
-      .orderBy(desc(user.createdAt))
+      .orderBy(
+        // Empty values (no level, never active, no renewal) always go last.
+        sql`${(f.dir === "asc" ? asc : desc)(sortColumns[f.sort ?? "created"])} nulls last`,
+        asc(user.id), // stable order across pages
+      )
       .limit(PAGE)
       .offset((page - 1) * PAGE),
     db()
@@ -70,7 +101,14 @@ export async function listUsers(raw: unknown) {
       .leftJoin(subscription, eq(subscription.userId, user.id))
       .where(where),
   ]);
-  return { filter: f, rows, total, page, pages: Math.max(1, Math.ceil(total / PAGE)) };
+  return {
+    filter: f,
+    rows,
+    total,
+    page,
+    pageSize: PAGE,
+    pages: Math.max(1, Math.ceil(total / PAGE)),
+  };
 }
 
 /** FR-052: payment method summary only — type, brand, last4, expiry. */
