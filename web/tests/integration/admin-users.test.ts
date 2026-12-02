@@ -75,6 +75,45 @@ describe("admin user management (FR-051)", () => {
     expect(basic.rows.map((r) => r.id)).toEqual([b.id]); // no subscription row = free Basic
   });
 
+  it("sorts by any column, enums in declared order, empty values last", async () => {
+    const q = "Sortcheck";
+    const zed = await createLearner(db, { name: `${q} Zed`, username: "zed_sort", level: "A2" });
+    const amy = await createLearner(db, { name: `${q} Amy`, username: "amy_sort", level: "C2" });
+    const bo = await createLearner(db, {
+      name: `${q} Bo`,
+      username: "bo_sort",
+      level: null,
+      lastActiveAt: new Date("2026-10-01T00:00:00Z"),
+    });
+    await db.insert(subscription).values({ userId: zed.id, tier: "premium", status: "active" });
+    await db.insert(subscription).values({ userId: bo.id, tier: "standard", status: "active" });
+    const ids = async (sort: string, dir: string) =>
+      (await listUsers({ q, sort, dir })).rows.map((r) => r.id);
+
+    expect(await ids("username", "asc")).toEqual([amy.id, bo.id, zed.id]);
+    expect(await ids("username", "desc")).toEqual([zed.id, bo.id, amy.id]);
+    expect(await ids("level", "asc")).toEqual([zed.id, amy.id, bo.id]); // A2, C2, none
+    expect(await ids("level", "desc")).toEqual([amy.id, zed.id, bo.id]); // none still last
+    expect(await ids("plan", "asc")).toEqual([amy.id, bo.id, zed.id]); // basic, standard, premium
+    expect((await ids("lastActive", "desc"))[0]).toBe(bo.id);
+    // Unknown sort keys fall back to newest sign-ups first.
+    expect((await listUsers({ q, sort: "bogus" })).filter.sort).toBeUndefined();
+  });
+
+  it("pages 25 at a time without repeating or skipping users", async () => {
+    const q = "Pagecheck";
+    const made = [];
+    for (let i = 0; i < 27; i++)
+      made.push((await createLearner(db, { name: `${q} ${i}`, level: "A1" })).id);
+    const p1 = await listUsers({ q, sort: "level", dir: "asc" }); // all tie on level
+    const p2 = await listUsers({ q, sort: "level", dir: "asc", page: "2" });
+    expect(p1).toMatchObject({ total: 27, pages: 2, page: 1, pageSize: 25 });
+    expect(p1.rows).toHaveLength(25);
+    expect(p2.rows).toHaveLength(2);
+    expect(new Set([...p1.rows, ...p2.rows].map((r) => r.id))).toEqual(new Set(made));
+    expect((await listUsers({ q, page: "9" })).rows).toEqual([]); // past the end: empty, no error
+  });
+
   it("creates verified users through Better Auth and audits it", async () => {
     const admin = await createLearner(db, { role: "admin" });
     const { id } = await createUser(admin.id, {
@@ -171,7 +210,9 @@ describe("admin chunk editing (T123)", () => {
 
   it("accepts irregular past forms (library seeding false positives, 2026-10-18)", () => {
     expect(exampleContainsChunk("run into", "I ran into my old teacher yesterday.")).toBe(true);
-    expect(exampleContainsChunk("run out of steam", "I ran out of steam after an hour.")).toBe(true);
+    expect(exampleContainsChunk("run out of steam", "I ran out of steam after an hour.")).toBe(
+      true,
+    );
     expect(
       exampleContainsChunk("get the green light", "I finally got the green light from my boss."),
     ).toBe(true);

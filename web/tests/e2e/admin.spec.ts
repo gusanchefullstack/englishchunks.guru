@@ -43,7 +43,8 @@ test("learners can't see admin; admin filters, edits level and suspends (US6, V1
   await admin.getByRole("button", { name: "Filter" }).click();
   await expect(admin.getByRole("status")).toHaveText("1 user");
   await expectNoA11yViolations(admin);
-  await admin.getByRole("table").getByRole("link").first().click();
+  // rowgroup 0 is the header (sort links); 1 is the body with the user links.
+  await admin.getByRole("table").getByRole("rowgroup").nth(1).getByRole("link").first().click();
 
   await expect(admin.getByRole("heading", { level: 1, name: "Tara Target" })).toBeVisible();
   await expect(admin.getByText("none on file")).toBeVisible();
